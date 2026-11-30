@@ -20,7 +20,7 @@ button, input, textarea, select { font: inherit; }
 :focus-visible { outline: 3px solid #1c64cc; outline-offset: 4px; }
 .wrap { width: min(100% - 3rem, 73rem); margin-inline: auto; }
 .eyebrow { color: var(--brand); font-size: .75rem; font-weight: 750; text-transform: uppercase; letter-spacing: .14em; margin-bottom: .9rem; }
-button, .button { display: inline-flex; justify-content: center; align-items: center; gap: .6rem; min-height: 2.7rem; border: 1px solid var(--border); border-radius: .55rem; padding: .65rem 1rem; color: var(--brand); background: white; cursor: pointer; font-weight: 700; text-decoration: none; transition: background .2s, color .2s, border-color .2s; }
+button, .button { display: inline-flex; justify-content: center; align-items: center; gap: .6rem; min-height: 2.7rem; border: 1px solid var(--border); border-radius: .55rem; padding: .65rem 1rem; color: var(--brand); background: white; cursor: pointer; font-weight: 700; text-decoration: none; transition: background .2s, color .2s, border-color .2s, box-shadow .2s; }
 button:hover, .button:hover { background: #eaf2ff; border-color: #9db8df; }
 button:disabled { opacity: .56; cursor: default; }
 .primary { color: white; background: var(--brand); border-color: var(--brand); }
@@ -31,7 +31,7 @@ button:disabled { opacity: .56; cursor: default; }
 .site-header { background: #fff; border-bottom: 1px solid var(--border); }
 .site-nav { display: flex; justify-content: space-between; align-items: center; gap: 1.15rem; min-height: 5rem; padding-block: .8rem; }
 .brand { display: flex; flex-shrink: 0; gap: .7rem; align-items: center; color: var(--deep); text-decoration: none; font-weight: 750; letter-spacing: -.025em; }
-.brand-mark { display: grid; place-items: center; width: 2.45rem; height: 2.45rem; border-radius: .7rem; color: white; background: var(--brand); font: 1.5rem Georgia, serif; }
+.brand-mark { display: block; flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: .72rem; box-shadow: 0 3px 8px #142f5724; transition: transform .2s ease-out; }
 .site-nav nav { display: flex; align-items: center; flex-wrap: wrap; gap: clamp(.65rem, 2.4vw, 1.9rem); }
 .site-nav nav a { white-space: nowrap; text-decoration: none; font-weight: 620; font-size: .9rem; }
 .site-nav nav a:hover { text-decoration: underline; }
@@ -48,7 +48,7 @@ button:disabled { opacity: .56; cursor: default; }
 
 .content-section, .doctor-grid, .visit-section { padding-block: clamp(2.6rem, 6vw, 4.8rem); }
 .services-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
-.service-card { padding: clamp(1rem, 2.5vw, 1.65rem); border: 1px solid var(--border); border-top: 3px solid #5e8bd8; border-radius: .75rem; background: white; }
+.service-card { padding: clamp(1rem, 2.5vw, 1.65rem); border: 1px solid var(--border); border-top: 3px solid #5e8bd8; border-radius: .75rem; background: white; transition: transform .22s ease-out, box-shadow .22s ease-out; }
 .service-card h3 { font-size: 1.1rem; }
 .service-card p { margin-bottom: 0; }
 .clinic-overview { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; border-top: 1px solid var(--border); }
@@ -69,6 +69,7 @@ button:disabled { opacity: .56; cursor: default; }
 .faq-list summary { color: var(--deep); cursor: pointer; font-weight: 650; padding: .9rem .4rem; }
 .faq-list details[open] summary { color: var(--brand); }
 .faq-list details p { margin: 0 .4rem 1rem; }
+.faq-list details[open] p { animation: appear .2s ease-out both; }
 .visit-section { padding-top: 0; }
 .visit-card { display: flex; justify-content: space-between; align-items: center; gap: 1.2rem; flex-wrap: wrap; padding: clamp(1.2rem, 4vw, 2.5rem); background: #eaf2ff; border-radius: 1rem; }
 address { font-style: normal; color: var(--muted); }
@@ -92,7 +93,7 @@ address { font-style: normal; color: var(--muted); }
 .booking-guide ol { margin: 1.2rem 0 0; padding-left: 1.4rem; }
 .booking-guide li { padding-left: .35rem; }
 .booking-guide li::marker { font-weight: 700; color: var(--brand); }
-.entry-card { width: min(100%, 34rem); padding: clamp(1.5rem, 5vw, 3rem); background: white; border: 1px solid var(--border); border-radius: 1rem; box-shadow: 0 16px 40px #142f5710; }
+.entry-card { width: min(100%, 34rem); padding: clamp(1.5rem, 5vw, 3rem); background: white; border: 1px solid var(--border); border-radius: 1rem; box-shadow: 0 16px 40px #142f5710; animation: appear .3s ease-out both; }
 .entry-card h1, .portal-heading h1 { font-size: clamp(2.5rem, 6vw, 4rem); }
 .entry-card .primary { margin-top: .45rem; }
 .login-options { display: grid; gap: .65rem; margin-top: 1.15rem; }
@@ -124,6 +125,11 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 .error { color: #952c24; }
 
 @keyframes appear { from { opacity: 0; transform: translateY(.65rem); } to { opacity: 1; transform: translateY(0); } }
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover .brand-mark { transform: rotate(-5deg) scale(1.04); }
+  .button:hover, button:not(:disabled):hover { box-shadow: 0 3px 8px #142f5714; }
+  .service-card:hover { transform: translateY(-.2rem); box-shadow: 0 8px 18px #142f5714; }
+}
 @media (max-width: 800px) {
   .site-nav { flex-wrap: wrap; }
   .public-hero-grid { gap: 1.5rem; }
@@ -141,6 +147,7 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .brand:hover .brand-mark, .service-card:hover { transform: none; }
 }
 
 .patient-status { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; padding: 1rem 1.35rem; background: #eef3fb; border: 1px solid #c8d6eb; border-left: .32rem solid #5577ad; border-radius: .7rem; }

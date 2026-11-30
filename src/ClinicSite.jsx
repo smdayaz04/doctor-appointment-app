@@ -21,7 +21,7 @@ export function SiteHeader({ portal = false }) {
   return (
     <header className="site-header"><div className="wrap site-nav">
       <Link className="brand" to="/">
-        <span className="brand-mark" aria-hidden="true">F</span>
+        <img className="brand-mark" src="/clinic-192.png" width="40" height="40" alt="" />
         <span>{clinic}</span>
       </Link>
       <nav aria-label="Main navigation">
