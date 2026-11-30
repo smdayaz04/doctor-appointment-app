@@ -36,8 +36,20 @@ export function SiteHeader({ portal = false }) {
 export function SiteFooter() {
   return (
     <footer className="site-footer"><div className="wrap footer-content">
-      <div><strong>{clinic}</strong><p>Santosh Nagar, Hyderabad</p><Link to="/doctor">Doctor sign-in</Link></div>
-      <div>
+      <section>
+        <h2>Contact the clinic</h2>
+        <p>Sri Nagar Colony, Salala Nagar<br />Santosh Nagar, Hyderabad 500059</p>
+        <a href={maps} target="_blank" rel="noreferrer">Get directions ↗</a>
+      </section>
+      <nav aria-label="Footer navigation">
+        <h2>Quick links</h2>
+        <Link to="/">Home</Link>
+        <Link to="/#doctor">Our doctor</Link>
+        <Link to="/portal">Book an appointment</Link>
+        <Link to="/doctor">Doctor sign-in</Link>
+      </nav>
+      <section>
+        <h2>Website creator</h2>
         <p>Website created by <strong>Shaik Mohammed Ayaz</strong></p>
         <div className="creator-contact">
           <span>Contact</span>
@@ -54,7 +66,8 @@ export function SiteFooter() {
             </svg>
           </a>
         </div>
-      </div>
+      </section>
+      <p className="footer-copyright">© {clinic}</p>
     </div></footer>
   )
 }
