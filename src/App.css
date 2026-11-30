@@ -16,7 +16,7 @@ h1, h2, h3, p { margin: 0 0 .75rem; }
 h1, h2 { color: var(--deep); line-height: 1.05; letter-spacing: -.055em; font-family: system-ui, sans-serif; font-weight: 720; }
 h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
 p { color: var(--muted); }
-button, input, textarea { font: inherit; }
+button, input, textarea, select { font: inherit; }
 :focus-visible { outline: 3px solid #1c64cc; outline-offset: 4px; }
 .wrap { width: min(100% - 3rem, 73rem); margin-inline: auto; }
 .eyebrow { color: var(--brand); font-size: .75rem; font-weight: 750; text-transform: uppercase; letter-spacing: .14em; margin-bottom: .9rem; }
@@ -100,7 +100,8 @@ address { font-style: normal; color: var(--muted); }
 .panel h2 { font-size: clamp(1.55rem, 4vw, 2.2rem); margin-bottom: 1rem; }
 .portal-details { background: #edf4ff; }
 form > label, fieldset { display: block; margin-bottom: 1rem; font-weight: 600; }
-input:not([type=radio]):not([type=checkbox]), textarea { display: block; width: 100%; padding: .55rem .7rem; margin-top: .3rem; border: 1px solid #a8bbd6; border-radius: .45rem; color: inherit; background: white; }
+input:not([type=radio]):not([type=checkbox]), textarea, select { display: block; width: 100%; padding: .55rem .7rem; margin-top: .3rem; border: 1px solid #a8bbd6; border-radius: .45rem; color: inherit; background: white; }
+.patient-demographics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .8rem; margin-bottom: 1rem; font-weight: 600; }
 .show-password { display: flex; align-items: center; gap: .5rem; font-weight: 550; }
 .show-password input { margin: 0; width: 1.05rem; height: 1.05rem; accent-color: var(--brand); }
 fieldset { padding: 0; border: 0; min-width: 0; }

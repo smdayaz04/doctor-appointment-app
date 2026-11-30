@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from './clinicClient'
 import { doctor, maps } from './clinicDetails'
 import ClinicNotices from './ClinicNotices'
@@ -7,6 +8,14 @@ const zone = 'Asia/Kolkata'
 const time = new Intl.DateTimeFormat('en-IN', { timeZone: zone, hour: 'numeric', minute: '2-digit' })
 const dateTime = new Intl.DateTimeFormat('en-IN', { timeZone: zone, dateStyle: 'medium', timeStyle: 'short' })
 const dateKey = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(date)
+const genderOptions = ['Female', 'Male', 'Non-binary', 'Other', 'Prefer not to say']
+
+function patientDetails(appointment) {
+  return [
+    appointment.patient_age == null ? '' : `Age ${appointment.patient_age}`,
+    appointment.patient_gender,
+  ].filter(Boolean).join(' · ')
+}
 
 export default function PatientPortal({ user, admin = false }) {
   const [status, setStatus] = useState(null)
@@ -14,6 +23,8 @@ export default function PatientPortal({ user, admin = false }) {
   const [slots, setSlots] = useState(null)
   const [slot, setSlot] = useState('')
   const [name, setName] = useState('')
+  const [patientAge, setPatientAge] = useState('')
+  const [patientGender, setPatientGender] = useState('')
   const [reason, setReason] = useState('')
   const [editing, setEditing] = useState(null)
   const [appointments, setAppointments] = useState(null)
@@ -27,7 +38,15 @@ export default function PatientPortal({ user, admin = false }) {
   const [confirmationPassword, setConfirmationPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [passwordFeedback, setPasswordFeedback] = useState(null)
-  const [accountSettings, setAccountSettings] = useState(false)
+  const [params] = useSearchParams()
+  const accountSettings = params.get('view') === 'settings'
+  const showDirectory = admin && params.get('view') === 'patients'
+  const patientId = params.get('patient')
+  const [profile, setProfile] = useState(undefined)
+  const [profileError, setProfileError] = useState(false)
+  const [profileName, setProfileName] = useState('')
+  const [profileAge, setProfileAge] = useState('')
+  const [patientVisits, setPatientVisits] = useState(null)
   const [verificationSent, setVerificationSent] = useState(false)
   const [verificationCode, setVerificationCode] = useState('')
   const [doctorBooking, setDoctorBooking] = useState(false)
@@ -36,6 +55,22 @@ export default function PatientPortal({ user, admin = false }) {
   const [directoryError, setDirectoryError] = useState(false)
   const [patientSearch, setPatientSearch] = useState('')
   const userId = user.id
+  const basePath = admin ? '/doctor' : '/portal'
+  const needsProfile = !admin && profile !== undefined && profile?.age == null
+
+  useEffect(() => {
+    let active = true
+    supabase.from('clinic_profiles').select('display_name,age').eq('user_id', userId).maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return
+        setProfileError(Boolean(error))
+        if (error) return
+        setProfile(data)
+        setProfileName(data?.display_name || '')
+        setProfileAge(data?.age?.toString() || '')
+      })
+    return () => { active = false }
+  }, [userId, revision])
 
   useEffect(() => {
     if (!supabase) return
@@ -66,21 +101,38 @@ export default function PatientPortal({ user, admin = false }) {
   useEffect(() => {
     if (!admin) return
     let active = true
-    supabase.rpc('clinic_patient_directory').then(({ data, error }) => {
-      if (active) {
-        setDirectory(data || [])
-        setDirectoryError(Boolean(error))
-      }
-    })
-    return () => { active = false }
+    function load() {
+      supabase.rpc('clinic_patient_directory').then(({ data, error }) => {
+        if (active) {
+          setDirectory(data || [])
+          setDirectoryError(Boolean(error))
+        }
+      })
+    }
+    load()
+    const timer = setInterval(load, 20000)
+    return () => { active = false; clearInterval(timer) }
   }, [admin, revision])
+
+  const selectedPatient = admin && directory?.find((patient) => patient.patient_id === patientId)
+  const selectedId = selectedPatient?.patient_id
+  useEffect(() => {
+    if (!selectedId) return
+    let active = true
+    supabase.from('clinic_appointments').select('id,starts_at,patient_name,patient_age,patient_gender,reason,cancelled_at')
+      .eq('patient_id', selectedId).order('starts_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (active) setPatientVisits({ id: selectedId, data, error })
+      })
+    return () => { active = false }
+  }, [selectedId, revision])
 
   useEffect(() => {
     if (!userId) return
     let active = true
     async function load() {
       const query = supabase.from('clinic_appointments')
-        .select('id,patient_id,patient_name,reason,starts_at,cancelled_at')
+        .select('id,patient_id,patient_name,patient_age,patient_gender,reason,starts_at,cancelled_at')
         .order('starts_at', { ascending: false })
       const list = await (admin ? query : query.eq('patient_id', userId))
       if (!active) return
@@ -118,15 +170,18 @@ export default function PatientPortal({ user, admin = false }) {
     event.preventDefault()
     const params = editing
       ? { p_starts_at: slot, p_appointment_id: editing.id }
-      : { p_starts_at: slot, p_patient_name: name, p_reason: reason }
+      : { p_starts_at: slot, p_patient_name: name, p_reason: reason,
+        p_patient_age: patientAge === '' ? null : Number(patientAge), p_patient_gender: patientGender }
     const confirmedTime = dateTime.format(new Date(slot))
     const confirmation = editing ? `Appointment rescheduled to ${confirmedTime} IST.` : `Appointment confirmed for ${confirmedTime} IST.`
     const saveBooking = admin
-      ? () => supabase.rpc('book_for_clinic_patient', { ...params, p_email: patientEmail })
-      : () => supabase.rpc('save_clinic_appointment', params)
+      ? () => supabase.rpc('book_for_clinic_patient_with_details', { ...params, p_email: patientEmail })
+      : () => supabase.rpc('save_clinic_appointment_with_details', params)
     if (await run(saveBooking, confirmation)) {
       setEditing(null)
       setName('')
+      setPatientAge('')
+      setPatientGender('')
       setReason('')
       setSlot('')
       setDoctorBooking(false)
@@ -136,6 +191,8 @@ export default function PatientPortal({ user, admin = false }) {
 
   function startPatientBooking(patient) {
     setName(patient?.patient_name || '')
+    setPatientAge('')
+    setPatientGender('')
     setPatientEmail(patient?.email || '')
     setReason('')
     setSlot('')
@@ -158,16 +215,6 @@ export default function PatientPortal({ user, admin = false }) {
     }
   }
 
-  function closeAccountSettings() {
-    setAccountSettings(false)
-    setVerificationSent(false)
-    setNewPassword('')
-    setConfirmationPassword('')
-    setVerificationCode('')
-    setShowPassword(false)
-    setPasswordFeedback(null)
-  }
-
   function reschedule(appointment) {
     setEditing(appointment)
     setSlot('')
@@ -188,48 +235,97 @@ export default function PatientPortal({ user, admin = false }) {
   return (
     <main className={`wrap portal-main${admin ? ' doctor-main' : ''}`}>
       <header className="portal-heading">
-        <div><h1>{admin ? 'Doctor Dashboard' : 'Appointment booking'}</h1></div>
+        <div><h1>{accountSettings ? 'Account settings' : selectedPatient ? 'Patient profile'
+          : showDirectory ? 'Patient accounts' : needsProfile ? 'Complete your account profile'
+          : admin ? 'Doctor Dashboard' : 'Appointment booking'}</h1></div>
         <div className="actions">
-          {user.email_confirmed_at && <button type="button" disabled={busy}
-            aria-expanded={accountSettings} onClick={accountSettings ? closeAccountSettings : () => setAccountSettings(true)}>Account settings</button>}
+          {accountSettings ? <Link className="button" to={basePath}>Back to {admin ? 'dashboard' : 'appointments'}</Link>
+            : user.email_confirmed_at && !needsProfile && <Link className="button" to={`${basePath}?view=settings`}>Account settings</Link>}
           <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
         </div>
       </header>
-      <nav className="portal-nav" aria-label="Portal navigation">
-        {admin ? <><a href="#availability">Availability</a><a href="#appointments">Schedule</a><a href="#patients">Patients</a></>
+      {!accountSettings && !patientId && !needsProfile && <nav className="portal-nav" aria-label="Portal navigation">
+        {admin ? <><Link to="/doctor#availability">Availability</Link><Link to="/doctor#appointments">Schedule</Link><Link to="/doctor?view=patients">Patients</Link></>
           : <><a href="#booking">Book appointment</a><a href="#appointments">My appointments</a></>}
-      </nav>
+      </nav>}
       {(notice || error) && <div className="portal-feedback">
         {notice && <p className="feedback" role="status">{notice}</p>}
         {error && <p className="feedback error" role="alert">{error}</p>}
       </div>}
+      {(!admin || accountSettings) && profile === undefined ? (
+        <section className="panel">
+          {profileError ? <p role="alert">Could not load your profile. <button onClick={() => setRevision(revision + 1)}>Retry</button></p>
+            : <p role="status">Loading your profile…</p>}
+        </section>
+      ) : accountSettings || needsProfile ? (
+        <section className="panel account-settings">
+          <h2>Profile details</h2>
+          <p>Signed in as <strong>{user.email}</strong>.</p>
+          {!admin && <p>Enter your own details as the account holder. When you book, enter the name of the person coming to the clinic.</p>}
+          <form onSubmit={(event) => {
+            event.preventDefault()
+            run(() => supabase.rpc('save_clinic_profile', {
+              p_display_name: profileName, p_age: profileAge === '' ? null : Number(profileAge),
+            }), 'Profile saved.')
+          }}>
+            <label>{admin ? 'Display name' : 'Account holder’s full name'}<input required maxLength={100} autoComplete="name"
+              value={profileName} onChange={(event) => setProfileName(event.target.value)} /></label>
+            {!admin && <label>Age (years)<input type="number" required min={0} max={120} step={1}
+              value={profileAge} onChange={(event) => setProfileAge(event.target.value)} /></label>}
+            <button className="primary" disabled={busy}>{needsProfile ? 'Save profile and continue' : 'Save profile'}</button>
+          </form>
+        </section>
+      ) : admin && patientId ? (
+        <section className="panel">
+          <Link to="/doctor?view=patients">Back to patient accounts</Link>
+          {directoryError ? <p role="alert">Could not load the patient profile.</p> : !directory ? <p>Loading patient…</p>
+            : !selectedPatient ? <p>Patient profile unavailable.</p> : <>
+              <h2>{selectedPatient.patient_name}</h2>
+              <p>{selectedPatient.email} · {selectedPatient.age == null ? 'Age not provided' : `Age ${selectedPatient.age}`}</p>
+              <p>Account created {dateTime.format(new Date(selectedPatient.signed_up_at))} IST</p>
+              <h3>Appointments</h3>
+              {patientVisits?.id !== selectedId ? <p>Loading appointments…</p> : patientVisits.error ? (
+                <p role="alert">Could not load appointments. <button onClick={() => setRevision(revision + 1)}>Retry</button></p>
+              ) : !patientVisits.data?.length ? <p>No appointments yet.</p> : <ul className="schedule-list">
+                {patientVisits.data.map((visit) => <li key={visit.id}>
+                  <div><strong>{dateTime.format(new Date(visit.starts_at))} IST</strong><p>Patient: {visit.patient_name}</p>
+                    {patientDetails(visit) && <p>{patientDetails(visit)}</p>}<p>{visit.reason}</p></div>
+                  <p>{visit.cancelled_at ? 'Cancelled' : Date.parse(visit.starts_at) <= now ? 'Past appointment' : 'Booked'}</p>
+                </li>)}
+              </ul>}
+            </>}
+        </section>
+      ) : <>
       {!admin && <section className={`patient-status${statusClass}`} aria-live="polite">
         <div><p className="eyebrow">Doctor availability</p><h2>{statusLabel}</h2></div>
         <p>{doctor}{status?.updated_at && <> · Updated {dateTime.format(new Date(status.updated_at))} IST</>}</p>
       </section>}
-      {admin && <section className="patient-status" id="availability" aria-label="Doctor availability">
+      {admin && !showDirectory && <section className="patient-status" id="availability" aria-label="Doctor availability">
         <div><p className="eyebrow">Live availability</p><h2>{statusLabel}</h2></div>
         <div className="actions">
           <button className="primary" disabled={busy || status?.available === true} onClick={() => run(() => supabase.rpc('set_clinic_availability', { p_available: true }), 'Availability updated.')}>I am available</button>
           <button disabled={busy || status?.available === false} onClick={() => run(() => supabase.rpc('set_clinic_availability', { p_available: false }), 'Availability updated.')}>I am unavailable</button>
         </div>
       </section>}
-      <ClinicNotices key={userId} doctor={admin} userId={userId} revision={revision} />
-      {admin && <section className="panel" id="patients">
-        <div className="portal-heading"><h2>Patients</h2><button onClick={() => startPatientBooking()}>Book for a patient</button></div>
-        <label>Find a patient<input type="search" value={patientSearch}
+      {!showDirectory && <ClinicNotices key={userId} doctor={admin} userId={userId} revision={revision} />}
+      {showDirectory && <section className="panel" id="patients">
+        <div className="portal-heading"><h2>Patient accounts</h2><button onClick={() => startPatientBooking()}>Book for a patient</button></div>
+        <label>Find an account<input type="search" value={patientSearch}
           onChange={(event) => setPatientSearch(event.target.value)} placeholder="Name or email" /></label>
         {directoryError ? <p role="alert">Could not load the patient list. <button onClick={() => setRevision(revision + 1)}>Retry</button></p>
           : !directory ? <p>Loading patients…</p>
           : <ul className="schedule-list">{directory.filter((patient) =>
             [patient.patient_name, patient.email].some((value) => value?.toLowerCase().includes(patientSearch.trim().toLowerCase())),
           ).map((patient) => <li key={patient.patient_id}>
-            <div><strong>{patient.patient_name}</strong><p>{patient.email} · {patient.visit_count} {Number(patient.visit_count) === 1 ? 'booking' : 'bookings'}</p></div>
-            <div><button onClick={() => startPatientBooking(patient)}>Book appointment</button></div>
+            <div><strong>{patient.patient_name}</strong><p>{patient.visit_count} {Number(patient.visit_count) === 1 ? 'booking' : 'bookings'}</p></div>
+            <div className="actions">
+              <Link className="button" to={`/doctor?patient=${patient.patient_id}`}>View profile</Link>
+              <button onClick={() => startPatientBooking(patient)}>Book appointment</button>
+            </div>
           </li>)}</ul>}
-        {directory?.length === 0 && <p>Patients appear here after their first booking.</p>}
+        {directory?.length === 0 && <p>Patient profiles appear here after signup.</p>}
       </section>}
-      {(!admin || doctorBooking) && <div className="portal-grid">
+      {(!admin || (showDirectory && doctorBooking)) && <div className="portal-grid">
         <section className="panel" id="booking">
           <h2>{admin ? 'Book for a patient' : editing ? 'Reschedule appointment' : 'Book an appointment'}</h2>
           {editing && <p>Current time · {dateTime.format(new Date(editing.starts_at))}</p>}
@@ -255,7 +351,15 @@ export default function PatientPortal({ user, admin = false }) {
                 ))}</div>}
             </fieldset>
             {!editing && <>
-              <label>Patient name<input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" /></label>
+              <label>Patient name<input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} /></label>
+              <div className="patient-demographics">
+                <label>Patient age (years)<input required type="number" min={0} max={120} step={1}
+                  value={patientAge} onChange={(event) => setPatientAge(event.target.value)} /></label>
+                <label>Patient gender<select required value={patientGender} onChange={(event) => setPatientGender(event.target.value)}>
+                  <option value="">Select gender</option>
+                  {genderOptions.map((gender) => <option key={gender}>{gender}</option>)}
+                </select></label>
+              </div>
               <label>Reason for visit<textarea required maxLength={300} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
             </>}
             <div className="actions">
@@ -273,7 +377,7 @@ export default function PatientPortal({ user, admin = false }) {
         </aside>
       </div>}
 
-      <section className="panel" id="appointments">
+      {!showDirectory && <section className="panel" id="appointments">
         <h2>{admin ? 'Clinic schedule' : 'My appointments'}</h2>
         {listError ? <p role="alert">{listError} <button onClick={() => setRevision(revision + 1)}>Retry</button></p>
           : !appointments ? <p>Loading appointments…</p>
@@ -282,7 +386,7 @@ export default function PatientPortal({ user, admin = false }) {
               <h3>{title}</h3>
               {bookings.length ? <ul className="schedule-list">{bookings.map((booking) => (
                 <li key={booking.id}>
-                  <div><strong>{booking.patient_name}</strong><p>{booking.reason}</p></div>
+                  <div><strong>{booking.patient_name}</strong>{patientDetails(booking) && <p>{patientDetails(booking)}</p>}<p>{booking.reason}</p></div>
                   <div><time dateTime={booking.starts_at}>{dateTime.format(new Date(booking.starts_at))} IST</time>
                     <p>{booking.cancelled_at ? 'Cancelled' : Date.parse(booking.starts_at) <= now ? 'Past appointment' : 'Booked'}</p></div>
                 </li>
@@ -294,6 +398,7 @@ export default function PatientPortal({ user, admin = false }) {
             <li key={appointment.id}>
               <strong>{dateTime.format(new Date(appointment.starts_at))}</strong>
               <p>{appointment.patient_name} · {appointment.cancelled_at ? 'Cancelled' : new Date(appointment.starts_at) <= new Date() ? 'Past appointment' : 'Booked'}</p>
+              {patientDetails(appointment) && <p>{patientDetails(appointment)}</p>}
               <p>{appointment.reason}</p>
               {!appointment.cancelled_at && new Date(appointment.starts_at) > new Date() && appointment.patient_id === userId && <div className="actions">
                 <button disabled={busy} onClick={() => reschedule(appointment)}>Reschedule</button>
@@ -306,10 +411,10 @@ export default function PatientPortal({ user, admin = false }) {
       </div>}
             </li>
           ))}</ul>}
-      </section>
-      {accountSettings && <section className="panel account-settings" aria-label="Account settings">
-        <h2>Account settings</h2>
-        <p>Signed in as <strong>{user.email}</strong>.</p>
+      </section>}
+      </>}
+      {accountSettings && user.email_confirmed_at && <section className="panel account-settings" aria-label="Password">
+        <h2>Password</h2>
         <button type="button" disabled={busy} onClick={requestPasswordCode}>
           {verificationSent ? 'Send a new email code' : 'Email me a code to change my password'}
         </button>

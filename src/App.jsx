@@ -9,13 +9,13 @@ import './App.css'
 const emailSignInEnabled = import.meta.env.VITE_EMAIL_SIGN_IN === 'true'
 
 function PagePosition() {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, search } = useLocation()
   useEffect(() => {
     const page = { '/portal': 'Appointment Booking', '/doctor': 'Doctor Sign-in' }[pathname.replace(/\/$/, '')]
     document.title = page ? `${page} | ${clinic}` : `${clinic} | Santosh Nagar`
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
     else window.scrollTo(0, 0)
-  }, [pathname, hash])
+  }, [pathname, hash, search])
   return null
 }
 
