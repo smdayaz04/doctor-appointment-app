@@ -128,7 +128,7 @@ function PortalEntry({ doctorOnly = false }) {
       <div className="portal-shell">
         <SiteHeader portal />
         {session && allowed ? <PatientPortal key={userId} user={session.user} admin /> : (
-          <main className="portal-entry wrap"><section className="entry-card">
+          <main className="portal-entry portal-entry-centered wrap"><section className="entry-card">
             <p className="eyebrow">{clinic}</p>
             <h1>Doctor sign-in</h1>
             <p>Use the account registered for Doctor Dashboard access.</p>

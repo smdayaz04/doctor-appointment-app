@@ -80,6 +80,7 @@ address { font-style: normal; color: var(--muted); }
 .portal-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .portal-shell > footer { margin-top: auto; }
 .portal-entry { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 6vw, 5rem); width: min(100% - 3rem, 60rem); padding-block: clamp(2.5rem, 10vw, 8rem); }
+.portal-entry-centered { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .booking-guide h2 { font-size: clamp(1.75rem, 3vw, 2.4rem); }
 .booking-guide ol { margin: 1.2rem 0 0; padding-left: 1.4rem; }
 .booking-guide li { padding-left: .35rem; }
