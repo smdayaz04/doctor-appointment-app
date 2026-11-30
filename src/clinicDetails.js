@@ -1,3 +1,5 @@
 export const clinic = 'Dr. Fiaz Dental Clinic'
 export const doctor = 'Dr. Shaik Mohammed Suhail'
 export const maps = 'https://maps.app.goo.gl/XA2237DtEtK9h3T67'
+export const googleListing = 'https://www.google.com/maps/place/Dr.Fiaz+dental+clinic/@17.3515171,78.4995158,17z/data=!3m1!4b1!4m6!3m5!1s0x3bcb983141dfd2a5:0x35d51cbe4ada89bd!8m2!3d17.3515171!4d78.4995158!16s%2Fg%2F11f54m_npr'
+export const googleMapEmbed = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3808.2537819454383!2d78.4995158!3d17.3515171!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bcb983141dfd2a5%3A0x35d51cbe4ada89bd!2sDr.Fiaz%20dental%20clinic!5e0!3m2!1sen!2sin!4v1796031188567!5m2!1sen!2sin'

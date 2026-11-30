@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import dentalCare from './assets/dental-care.jpg'
-import { clinic, doctor, maps } from './clinicDetails'
+import { clinic, doctor, googleListing, googleMapEmbed, maps } from './clinicDetails'
 
 
 const services = [
@@ -25,7 +25,7 @@ export function SiteHeader({ portal = false }) {
         <span>{clinic}</span>
       </Link>
       <nav aria-label="Main navigation">
-        {!portal && <><a href="#care">Dental care</a><a href="#doctor">Our doctor</a><a href="#faq">FAQs</a></>}
+        {!portal && <><a href="#care">Dental care</a><a href="#about">About the clinic</a><a href="#doctor">Our doctor</a><a href="#faq">FAQs</a></>}
         <a href={portal ? maps : '#visit'}>Directions</a>
         {portal ? <Link className="nav-action" to="/">Clinic website</Link> : <Link className="nav-action" to="/portal">Book an appointment <span aria-hidden="true">↗</span></Link>}
       </nav>
@@ -44,6 +44,7 @@ export function SiteFooter() {
       <nav aria-label="Footer navigation">
         <h2>Quick links</h2>
         <Link to="/">Home</Link>
+        <Link to="/#about">About the clinic</Link>
         <Link to="/#doctor">Our doctor</Link>
         <Link to="/portal">Book an appointment</Link>
         <Link to="/doctor">Doctor sign-in</Link>
@@ -99,6 +100,20 @@ export default function ClinicSite() {
           <div className="services-grid">{services.map(([title, description]) => (
             <article className="service-card" key={title}><h3>{title}</h3><p>{description}</p></article>
           ))}</div>
+        </section>
+
+        <section className="wrap content-section clinic-overview" id="about">
+          <div className="clinic-overview-copy">
+            <h2>About the clinic</h2>
+            <p>{clinic} is in Salala Nagar, Santosh Nagar, Hyderabad. You can book a routine check-up or a dental consultation with {doctor}.</p>
+            <div className="clinic-rating">
+              <strong>5.0 <span aria-hidden="true">★</span><span className="rating-scale"> / 5</span></strong>
+              <div><strong>190 Google reviews</strong><p>Checked 30 November 2026</p></div>
+            </div>
+            <a className="button secondary" href={googleListing} target="_blank" rel="noreferrer">View clinic photos and reviews <span aria-hidden="true">↗</span></a>
+          </div>
+          <iframe className="clinic-map" src={googleMapEmbed} title="Dr. Fiaz Dental Clinic on Google Maps"
+            loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
         </section>
 
         <section className="doctor-section" id="doctor"><div className="wrap doctor-grid">

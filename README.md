@@ -1,17 +1,26 @@
 # Dr. Fiaz Dental Clinic
 
-React app for Google sign-in, direct dental booking, patient cancellations and rescheduling, a private doctor dashboard, and Google Maps directions. The schedule defaults to Monday–Saturday, 4:30–9:30 p.m. IST, with 30-minute slots up to 30 days ahead. Same-day booking remains open for future slots. The live status describes whether the doctor is available right now and operates independently of the bookable schedule.
+**[Live clinic website](https://fiaz-dental-clinic-hyderabad.pages.dev/)** · [Book an appointment](https://fiaz-dental-clinic-hyderabad.pages.dev/portal/) · [Doctor sign-in](https://fiaz-dental-clinic-hyderabad.pages.dev/doctor/)
 
-The clinic name and hours come from the supplied screenshot. Verify them against the Maps listing before public launch. The site uses the supplied Maps link and displays the neighborhood while the conflicting street number is unresolved.
+The public site introduces the clinic in Santosh Nagar, Hyderabad, and links to its Google Maps photos and reviews. Patients sign in to book, reschedule, or cancel an appointment. The doctor dashboard provides the clinic schedule, patient profiles, notifications, and live availability controls.
 
-## Set up booking
+The schedule defaults to Monday–Saturday, 4:30–9:30 p.m. IST, with 30-minute slots up to 30 days ahead. Same-day booking is available for future slots. The live availability status indicates whether the doctor is available right now.
+
+## Run locally
+
+Install dependencies with `npm ci`, copy `.env.example` to `.env.local`, and provide the Supabase project URL and publishable key. Run `npm run dev` for the local site, `npm run lint` for linting, or `npm run build` for a production build.
+
+## Deploy to Cloudflare Pages
+
+Run `npm run build` with the public Supabase settings configured. Upload the contents of `dist` to the existing Cloudflare Pages project. The build includes entry documents for `/portal` and `/doctor` so their sign-in URLs can be loaded directly. Add those two URLs for any new hostname in Supabase’s redirect allowlist.
+
+## Set up a new backend
 
 1. Create a Supabase project. Open SQL Editor and run the SQL files in [supabase/migrations](supabase/migrations) in filename order, once per project.
 2. In Google Auth Platform, set up your app branding and audience. For an External app in Testing, add your own and the doctor's Google accounts as test users. Create an OAuth client of type Web application.
-3. Enable Google in Supabase Authentication → Sign In / Providers. Copy the callback URL shown there into the Google OAuth client's Authorized redirect URIs. It looks like https://PROJECT_REF.supabase.co/auth/v1/callback. Enter the Google client ID and secret in Supabase and save. Follow the [Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) for the Google console steps.
-4. In Supabase Authentication → URL Configuration, set Site URL to your website origin. Add the exact /portal and /doctor URLs to Redirect URLs. Use http://127.0.0.1:4173/portal for the current side preview, http://127.0.0.1:5173/portal for Vite development, and your HTTPS address ending in /portal after deployment. Add only the environments you use.
-5. Copy .env.example to .env.local. Set VITE_SUPABASE_URL to the project URL and VITE_SUPABASE_PUBLISHABLE_KEY to the project's publishable key. Keep the Google client secret in Supabase. Restart npm run dev or rebuild with npm run build for the side preview. Hosting must serve dist over HTTPS with SPA fallback for /portal and /doctor.
-6. Open **Book an appointment** and test **Continue with Google**. Have the doctor sign in once, then copy his user UUID from Supabase Authentication → Users. Run the following in the SQL editor with that UUID and have him reopen Doctor sign-in. His account will see **Doctor Dashboard**.
+3. Enable Google in Supabase Authentication → Sign In / Providers. Add the callback URL displayed by Supabase to the Google OAuth client’s authorized redirect URLs, then save the Google client ID and secret in Supabase. [Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+4. In Supabase Authentication → URL Configuration, set Site URL to your website origin. Add the exact `/portal` and `/doctor` redirect URLs for each environment you use.
+5. Have the doctor sign in once, then copy their user UUID from Supabase Authentication → Users. Run the following in the SQL editor and have them reopen Doctor sign-in.
 
 ```sql
 insert into public.clinic_admins (user_id)
@@ -25,7 +34,7 @@ The site only shows a private dashboard to registered doctor accounts. Patients 
 
 Patients and doctors can sign in with a password after setting one in Account settings. The form asks for a code sent to the verified email. Connect custom SMTP for delivery to patients and enable Secure password change in the Email provider settings. Supabase enforces reauthentication for older sessions and treats sessions created in the last 24 hours as recent. Doctor access remains a database role assigned to an individual user ID. There is no public doctor signup.
 
-Doctors can use Patients to find people with prior appointments or book for someone who has already signed in with their verified email. The schedule and patient directory are doctor-only. Appointment notifications are stored for the patient and registered doctors. Browser alerts are optional and work while the doctor keeps the dashboard open.
+The patient account profile is separate from the person receiving care. Doctors can use **Patients** to find registered accounts, view their appointments, or book for someone who has already signed in with a verified email. The clinic schedule and patient directory are doctor-only. Appointment notifications are stored for the patient and registered doctors. Browser alerts work while the doctor keeps the dashboard open.
 
 ## Enable patient email login
 

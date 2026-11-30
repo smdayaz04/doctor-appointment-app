@@ -51,6 +51,13 @@ button:disabled { opacity: .56; cursor: default; }
 .service-card { padding: clamp(1rem, 2.5vw, 1.65rem); border: 1px solid var(--border); border-top: 3px solid #5e8bd8; border-radius: .75rem; background: white; }
 .service-card h3 { font-size: 1.1rem; }
 .service-card p { margin-bottom: 0; }
+.clinic-overview { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; border-top: 1px solid var(--border); }
+.clinic-overview-copy > p { max-width: 45ch; }
+.clinic-rating { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; margin-block: 1rem; padding: .7rem .9rem; background: #edf4ff; border: 1px solid var(--border); border-radius: .65rem; width: fit-content; }
+.clinic-rating > strong { color: var(--brand); font-size: 1.5rem; }
+.clinic-rating .rating-scale { color: var(--muted); font-size: .85rem; }
+.clinic-rating p { margin: 0; font-size: .85rem; }
+.clinic-map { display: block; border: 1px solid var(--border); border-radius: .8rem; width: 100%; height: clamp(16rem, 31vw, 23rem); background: #edf4ff; }
 .doctor-section { background: var(--deep); }
 .doctor-grid, .faq-grid { display: grid; grid-template-columns: .75fr 1fr; gap: clamp(1.25rem, 6vw, 5rem); align-items: start; }
 .doctor-grid h2, .doctor-grid p, .doctor-grid a { color: #fff; }
@@ -123,7 +130,7 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 }
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 2rem); }
-  .public-hero-grid, .doctor-grid, .faq-grid, .portal-grid { grid-template-columns: 1fr; }
+  .public-hero-grid, .doctor-grid, .faq-grid, .portal-grid, .clinic-overview { grid-template-columns: 1fr; }
   .services-grid { grid-template-columns: 1fr; }
   .footer-content { grid-template-columns: 1fr; }
   .public-hero h1 { max-width: 12ch; }
