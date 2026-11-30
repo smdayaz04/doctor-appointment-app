@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "Dr. Fiaz Dental Clinic",
+  "short_name": "Fiaz Dental",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#194ca3",
+  "icons": [
+    { "src": "/clinic-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/clinic-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
