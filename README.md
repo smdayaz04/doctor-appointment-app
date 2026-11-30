@@ -23,7 +23,9 @@ The site only shows a private dashboard to registered doctor accounts. Patients 
 
 ## Password sign-in
 
-Patients and doctors can sign in with a password after creating one under Account security while signed in to their verified account. Use Google for the first login or to regain access to an account with a Google identity. Doctor access remains a database role assigned to an individual user ID. There is no public doctor signup.
+Patients and doctors can sign in with a password after setting one in Account settings. The form asks for a code sent to the verified email. Connect custom SMTP for delivery to patients and enable Secure password change in the Email provider settings. Supabase enforces reauthentication for older sessions and treats sessions created in the last 24 hours as recent. Doctor access remains a database role assigned to an individual user ID. There is no public doctor signup.
+
+Doctors can use Patients to find people with prior appointments or book for someone who has already signed in with their verified email. The schedule and patient directory are doctor-only. Appointment notifications are stored for the patient and registered doctors. Browser alerts are optional and work while the doctor keeps the dashboard open.
 
 ## Enable patient email login
 

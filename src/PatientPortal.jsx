@@ -337,7 +337,7 @@ export default function PatientPortal({ user, admin = false }) {
           }
         }}>
           <label>Email verification code
-            <input type="text" inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{6}"
+            <input type="text" inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{6,10}" maxLength={10}
               value={verificationCode} onChange={(event) => setVerificationCode(event.target.value)} />
           </label>
           <label>New password
