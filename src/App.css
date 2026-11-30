@@ -79,8 +79,8 @@ address { font-style: normal; color: var(--muted); }
 
 .portal-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .portal-shell > footer { margin-top: auto; }
-.portal-entry { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 6vw, 5rem); width: min(100% - 3rem, 60rem); padding-block: clamp(2.5rem, 10vw, 8rem); }
-.portal-entry-centered { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.portal-entry { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(1.5rem, 4vw, 2.5rem); padding-block: clamp(2.5rem, 7vw, 5rem); }
+.booking-guide { width: min(100%, 34rem); }
 .booking-guide h2 { font-size: clamp(1.75rem, 3vw, 2.4rem); }
 .booking-guide ol { margin: 1.2rem 0 0; padding-left: 1.4rem; }
 .booking-guide li { padding-left: .35rem; }
@@ -94,6 +94,7 @@ address { font-style: normal; color: var(--muted); }
 .entry-card strong { overflow-wrap: anywhere; }
 .setup-note { margin: 1.15rem 0 0; padding: .7rem; background: #eef3fb; border-radius: .45rem; }
 .portal-main { padding-block: 2rem 3rem; }
+.portal-main-focused { width: min(100% - 2rem, 47rem); }
 .portal-heading { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
 .portal-nav { display: flex; gap: 1rem; flex-wrap: wrap; padding-bottom: 1.15rem; }
 .portal-grid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 1rem; align-items: start; }
@@ -122,7 +123,7 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 }
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 2rem); }
-  .public-hero-grid, .doctor-grid, .faq-grid, .portal-grid, .portal-entry { grid-template-columns: 1fr; }
+  .public-hero-grid, .doctor-grid, .faq-grid, .portal-grid { grid-template-columns: 1fr; }
   .services-grid { grid-template-columns: 1fr; }
   .footer-content { grid-template-columns: 1fr; }
   .public-hero h1 { max-width: 12ch; }

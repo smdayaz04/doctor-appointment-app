@@ -57,6 +57,7 @@ export default function PatientPortal({ user, admin = false }) {
   const userId = user.id
   const basePath = admin ? '/doctor' : '/portal'
   const needsProfile = !admin && profile !== undefined && profile?.age == null
+  const focusedPage = accountSettings || needsProfile || (admin && patientId)
 
   useEffect(() => {
     let active = true
@@ -233,7 +234,7 @@ export default function PatientPortal({ user, admin = false }) {
   const statusClass = status?.available === true ? ' is-available' : status?.available === false ? ' is-unavailable' : ''
 
   return (
-    <main className={`wrap portal-main${admin ? ' doctor-main' : ''}`}>
+    <main className={`wrap portal-main${focusedPage ? ' portal-main-focused' : ''}`}>
       <header className="portal-heading">
         <div><h1>{accountSettings ? 'Account settings' : selectedPatient ? 'Patient profile'
           : showDirectory ? 'Patient accounts' : needsProfile ? 'Complete your account profile'
