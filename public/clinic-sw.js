@@ -6,12 +6,25 @@ self.addEventListener('fetch', (event) => {
   )))
 })
 
+self.addEventListener('push', (event) => {
+  let message
+  try { message = event.data?.json() } catch { return }
+  if (!message?.title || !message?.body) return
+  event.waitUntil(self.registration.showNotification(message.title, {
+    body: message.body, tag: message.tag, icon: '/clinic-192.png',
+    data: { path: message.path === '/doctor' ? '/doctor' : '/portal' },
+  }))
+})
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
+  const path = event.notification.data?.path === '/portal' ? '/portal' : '/doctor'
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-    const dashboard = windows.find((window) => new URL(window.url).pathname.replace(/\/$/, '') === '/doctor')
-    if (dashboard) await dashboard.focus()
-    else await self.clients.openWindow('/doctor')
+    const portal = windows.find((window) => new URL(window.url).pathname.replace(/\/$/, '') === path)
+    if (portal) {
+      await portal.navigate(`${path}#notifications`)
+      await portal.focus()
+    } else await self.clients.openWindow(`${path}#notifications`)
   })())
 })

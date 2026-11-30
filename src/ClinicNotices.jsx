@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { supabase } from './clinicClient'
+import ClinicPushSettings from './ClinicPushSettings'
+import { pushKey } from './clinicPush'
 
 const appointmentTime = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short',
@@ -11,6 +14,15 @@ export default function ClinicNotices({ doctor, userId, revision }) {
   const [permission, setPermission] = useState(() => globalThis.Notification?.permission)
   const [saving, setSaving] = useState(false)
   const seenInSession = useRef(null)
+  const panel = useRef(null)
+  const { hash } = useLocation()
+
+  useEffect(() => {
+    if (hash === '#notifications' && panel.current) {
+      panel.current.open = true
+      panel.current.scrollIntoView()
+    }
+  }, [hash])
 
   useEffect(() => {
     let active = true
@@ -24,7 +36,7 @@ export default function ClinicNotices({ doctor, userId, revision }) {
       const previous = seenInSession.current
       seenInSession.current = new Set(data.map(({ id }) => id))
       setItems(data)
-      if (doctor && previous && data.some(({ id }) => !previous.has(id)) &&
+      if (!pushKey && doctor && previous && data.some(({ id }) => !previous.has(id)) &&
           globalThis.Notification?.permission === 'granted') {
         navigator.serviceWorker?.getRegistration().then((registration) => registration?.showNotification(
           'Clinic appointment update',
@@ -54,24 +66,25 @@ export default function ClinicNotices({ doctor, userId, revision }) {
   }
 
   return (
-    <details className="panel clinic-notices">
+    <details className="panel clinic-notices" id="notifications" ref={panel}>
       <summary><strong>Notifications{items?.length ? ` (${items.length}${items.length === 20 ? '+' : ''})` : ''}</strong></summary>
       {failed ? <p role="alert">Could not update notifications. The dashboard will retry.</p>
         : !items ? <p>Loading notifications…</p>
           : !items.length ? <p>No unread appointment updates.</p>
             : <ul className="appointments">{items.map((item) => (
               <li key={item.id}>
-                <strong>Appointment {item.kind}</strong>
+                <strong>{item.kind === 'reminder' ? 'Appointment reminder' : `Appointment ${item.kind}`}</strong>
                 <p>{appointmentTime.format(new Date(item.starts_at))} IST</p>
               </li>
             ))}</ul>}
       <div className="actions">
         {!!items?.length && <button disabled={saving} onClick={markRead}>Mark these as read</button>}
-        {doctor && permission === 'default' && <button onClick={async () => {
+        {!pushKey && doctor && permission === 'default' && <button onClick={async () => {
           setPermission(await Notification.requestPermission())
         }}>Enable browser alerts</button>}
       </div>
-      {doctor && permission === 'granted' && <p>Browser alerts are enabled while this dashboard is open.</p>}
+      {!pushKey && doctor && permission === 'granted' && <p>Browser alerts are enabled while this dashboard is open.</p>}
+      <ClinicPushSettings doctor={doctor} userId={userId} />
     </details>
   )
 }

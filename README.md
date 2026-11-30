@@ -48,6 +48,27 @@ Configure custom SMTP in Supabase Auth to deliver sign-in links to patients. Kee
 4. In Supabase Database Webhooks, create an INSERT webhook on public.clinic_booking_alerts. POST to the project's booking-alert function URL with Content-Type application/json and x-booking-webhook-secret set to the same secret.
 5. Make a test booking and verify the actual message arrives. The webhook sends a single delivery attempt for each new booking. The doctor's dashboard retains the booking if the WhatsApp request fails. Check Edge Function and webhook logs for failures.
 
+## Enable phone notifications
+
+1. Apply the clinic push migration. Enable Supabase Cron and schedule `select public.generate_clinic_reminders();` every minute for in-site reminders.
+2. Generate a dedicated VAPID key pair and a random worker token. Set the Edge Function secrets CLINIC_VAPID_PUBLIC, CLINIC_VAPID_PRIVATE, CLINIC_VAPID_SUBJECT (a mailto contact), and CLINIC_PUSH_CRON_TOKEN. Keep the private key and worker token in Supabase.
+3. Deploy `clinic-push` with gateway JWT verification disabled. The function accepts only requests with its worker token. Store that token in Supabase Vault as clinic_push_cron_token and enable pg_net. Schedule the following from Supabase Cron every minute, replacing PROJECT_REF.
+
+```sql
+select net.http_post(
+  url := 'https://PROJECT_REF.supabase.co/functions/v1/clinic-push',
+  headers := jsonb_build_object(
+    'Content-Type', 'application/json',
+    'x-clinic-push-token', (select decrypted_secret from vault.decrypted_secrets where name = 'clinic_push_cron_token')
+  ),
+  body := '{}'::jsonb
+);
+```
+
+4. Set VITE_CLINIC_VAPID_PUBLIC to the matching public key and publish the frontend. Patients and doctors can open **Notifications** in the account menu to enable alerts on each device. On iPhone or iPad, add the site to the Home Screen and open it from there before opting in.
+
+The scheduler creates one reminder per scheduled appointment time. Cancelled appointments and replaced appointment times do not receive pending push reminders. The lock-screen messages contain no patient name or reason for the visit.
+
 ## Install on a phone
 
 Open the HTTPS production URL. On Android, use the browser menu to install or add the app to the home screen. On iPhone, open in Safari, use Share, and select Add to Home Screen. Booking and live availability require a connection.

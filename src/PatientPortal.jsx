@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from './clinicClient'
 import { doctor, maps } from './clinicDetails'
 import ClinicNotices from './ClinicNotices'
+import { removeClinicPush } from './clinicPush'
 
 const zone = 'Asia/Kolkata'
 const time = new Intl.DateTimeFormat('en-IN', { timeZone: zone, hour: 'numeric', minute: '2-digit' })
@@ -55,6 +56,7 @@ export default function PatientPortal({ user, admin = false }) {
   const [directoryError, setDirectoryError] = useState(false)
   const [patientSearch, setPatientSearch] = useState('')
   const userId = user.id
+  const accountMenu = useRef(null)
   const basePath = admin ? '/doctor' : '/portal'
   const needsProfile = !admin && profile !== undefined && profile?.age == null
   const focusedPage = accountSettings || needsProfile || (admin && patientId)
@@ -164,7 +166,10 @@ export default function PatientPortal({ user, admin = false }) {
   }
 
   function signOut() {
-    return run(() => supabase.auth.signOut(), '')
+    return run(async () => {
+      await removeClinicPush().catch(() => {})
+      return supabase.auth.signOut()
+    }, '')
   }
 
   async function save(event) {
@@ -241,8 +246,25 @@ export default function PatientPortal({ user, admin = false }) {
           : admin ? 'Doctor Dashboard' : 'Appointment booking'}</h1></div>
         <div className="actions">
           {accountSettings ? <Link className="button" to={basePath}>Back to {admin ? 'dashboard' : 'appointments'}</Link>
-            : user.email_confirmed_at && !needsProfile && <Link className="button" to={`${basePath}?view=settings`}>Account settings</Link>}
-          <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
+            : null}
+          <details className="account-menu" ref={accountMenu} onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+          }} onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.currentTarget.open = false
+              event.currentTarget.querySelector('summary')?.focus()
+            }
+          }}>
+            <summary className="button" aria-label="Account options" title="Account options">
+              <span aria-hidden="true">•••</span>
+            </summary>
+            <div className="account-menu-panel">
+              {user.email_confirmed_at && !accountSettings && !needsProfile &&
+                <Link to={`${basePath}?view=settings`} onClick={() => { accountMenu.current.open = false }}>Account settings</Link>}
+              {!needsProfile && <Link to={`${basePath}#notifications`} onClick={() => { accountMenu.current.open = false }}>Notifications</Link>}
+              <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
+            </div>
+          </details>
         </div>
       </header>
       {!accountSettings && !patientId && !needsProfile && <nav className="portal-nav" aria-label="Portal navigation">
