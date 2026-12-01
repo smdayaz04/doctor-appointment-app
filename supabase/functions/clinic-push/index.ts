@@ -4,7 +4,7 @@ import webpush from 'npm:web-push@3.6.7'
 const endpointPattern = /^https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)?push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//
 
 const messages: Record<string, [string, string]> = {
-  booked: ['Clinic appointment booked', 'Open the clinic website to see the appointment details.'],
+  booked: ['Clinic appointment booking update', 'Open the clinic website to check the appointment status.'],
   rescheduled: ['Clinic appointment rescheduled', 'Open the clinic website to check the new time.'],
   cancelled: ['Clinic appointment cancelled', 'Open the clinic website for details.'],
   reminder: ['Your dental appointment is coming up', 'Your appointment is in about one hour. Open the clinic website for details.'],

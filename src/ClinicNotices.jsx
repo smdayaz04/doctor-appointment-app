@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from './clinicClient'
 import ClinicPushSettings from './ClinicPushSettings'
-import { pushKey } from './clinicPush'
+import { clinicAlertsEnabled, pushKey, showClinicAlert } from './clinicPush'
 
 const appointmentTime = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short',
 })
 
-export default function ClinicNotices({ doctor, userId, revision }) {
+export default function ClinicNotices({ doctor, userId, revision, hidden = false, onUnread }) {
   const [items, setItems] = useState(null)
   const [failed, setFailed] = useState(false)
   const [permission, setPermission] = useState(() => globalThis.Notification?.permission)
   const [saving, setSaving] = useState(false)
+  const [showRead, setShowRead] = useState(false)
   const seenInSession = useRef(null)
   const panel = useRef(null)
   const { hash } = useLocation()
@@ -28,20 +30,17 @@ export default function ClinicNotices({ doctor, userId, revision }) {
     let active = true
     async function load() {
       const { data, error } = await supabase.from('clinic_notices')
-        .select('id,kind,starts_at,seen_at').eq('recipient_id', userId)
-        .is('seen_at', null).order('created_at', { ascending: false }).limit(20)
+        .select('id,kind,starts_at,seen_at,created_at,appointment_id,record_id,invoice_id').eq('recipient_id', userId)
+        .order('seen_at', { ascending: false, nullsFirst: true }).order('created_at', { ascending: false }).limit(50)
       if (!active) return
       setFailed(Boolean(error))
       if (error) return
       const previous = seenInSession.current
       seenInSession.current = new Set(data.map(({ id }) => id))
       setItems(data)
-      if (!pushKey && doctor && previous && data.some(({ id }) => !previous.has(id)) &&
+      if (!pushKey && (doctor || clinicAlertsEnabled(userId)) && previous && data.some(({ id, seen_at }) => !seen_at && !previous.has(id)) &&
           globalThis.Notification?.permission === 'granted') {
-        navigator.serviceWorker?.getRegistration().then((registration) => registration?.showNotification(
-          'Clinic appointment update',
-          { body: 'Open Doctor Dashboard to view your notifications.', tag: 'clinic-booking', icon: '/clinic-192.png' },
-        )).catch(() => {})
+        showClinicAlert(doctor).catch(() => {})
       }
     }
     load()
@@ -49,14 +48,19 @@ export default function ClinicNotices({ doctor, userId, revision }) {
     return () => { active = false; clearInterval(timer) }
   }, [doctor, userId, revision])
 
-  async function markRead() {
+  useEffect(() => {
+    onUnread?.(items?.filter((item) => !item.seen_at).length ?? 0)
+  }, [items, onUnread])
+
+  async function markRead(id) {
     setSaving(true)
     try {
-      const ids = items.map(({ id }) => id)
-      const { error } = await supabase.from('clinic_notices').update({ seen_at: new Date().toISOString() })
-        .eq('recipient_id', userId).in('id', ids)
-      if (error) throw error
-      setItems((current) => current?.filter(({ id }) => !ids.includes(id)))
+      const seenAt = new Date().toISOString()
+      const update = supabase.from('clinic_notices').update({ seen_at: seenAt })
+        .eq('recipient_id', userId).is('seen_at', null)
+      const { error: failure } = await (id ? update.eq('id', id) : update)
+      if (failure) throw failure
+      setItems((current) => current?.map((item) => !item.seen_at && (!id || item.id === id) ? { ...item, seen_at: seenAt } : item))
       setFailed(false)
     } catch {
       setFailed(true)
@@ -65,20 +69,31 @@ export default function ClinicNotices({ doctor, userId, revision }) {
     }
   }
 
+  const unread = items?.filter((item) => !item.seen_at) || []
+  const shown = showRead ? items : unread
+  const labels = { booked: 'Appointment booked or requested', confirmed: 'Appointment confirmed', rejected: 'Appointment request declined',
+    cancelled: 'Appointment cancelled', rescheduled: 'Appointment rescheduled', 'change requested': 'New appointment time requested',
+    'change declined': 'Appointment time change declined', reminder: 'Appointment reminder',
+    'prescription available': 'Prescription available', 'follow-up reminder': 'Follow-up reminder', 'payment recorded': 'Payment recorded' }
   return (
-    <details className="panel clinic-notices" id="notifications" ref={panel}>
-      <summary><strong>Notifications{items?.length ? ` (${items.length}${items.length === 20 ? '+' : ''})` : ''}</strong></summary>
+    <details className="panel clinic-notices" id="notifications" ref={panel} hidden={hidden}>
+      <summary><strong>Notifications{unread.length ? ` (${unread.length}${unread.length === 50 ? '+' : ''})` : ''}</strong></summary>
       {failed ? <p role="alert">Could not update notifications. The dashboard will retry.</p>
         : !items ? <p>Loading notifications…</p>
-          : !items.length ? <p>No unread appointment updates.</p>
-            : <ul className="appointments">{items.map((item) => (
+          : !shown.length ? <p>{showRead ? 'No recent notifications.' : 'No unread updates.'}</p>
+            : <ul className="appointments">{shown.map((item) => (
               <li key={item.id}>
-                <strong>{item.kind === 'reminder' ? 'Appointment reminder' : `Appointment ${item.kind}`}</strong>
-                <p>{appointmentTime.format(new Date(item.starts_at))} IST</p>
+                <strong>{labels[item.kind] || 'Clinic update'}</strong>
+                <p>{appointmentTime.format(new Date(item.created_at))} IST · {item.seen_at ? 'Read' : 'Unread'}</p>
+                {item.appointment_id ? <Link to={doctor ? `/doctor?view=appointments&appointment=${item.appointment_id}` : `/portal?appointment=${item.appointment_id}#appointments`}>View appointment</Link>
+                  : <Link to={`/portal?view=records${item.invoice_id ? "&action=billing" : item.kind === "prescription available" ? "&action=prescription" : ""}`}>Open records and billing</Link>}
+                {!item.seen_at && <button type="button" disabled={saving} onClick={() => markRead(item.id)}>Mark as read</button>}
               </li>
             ))}</ul>}
       <div className="actions">
-        {!!items?.length && <button disabled={saving} onClick={markRead}>Mark these as read</button>}
+        {!!unread.length && <button disabled={saving} onClick={() => markRead()}>Mark all as read</button>}
+        {!!items?.length && <button type="button" aria-pressed={showRead} onClick={() => setShowRead((value) => !value)}>
+          {showRead ? 'Show unread only' : 'Show read updates'}</button>}
         {!pushKey && doctor && permission === 'default' && <button onClick={async () => {
           setPermission(await Notification.requestPermission())
         }}>Enable browser alerts</button>}

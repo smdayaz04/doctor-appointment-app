@@ -2,9 +2,11 @@
 
 **[Live clinic website](https://fiaz-dental-clinic-hyderabad.pages.dev/)** · [Book an appointment](https://fiaz-dental-clinic-hyderabad.pages.dev/portal/) · [Doctor sign-in](https://fiaz-dental-clinic-hyderabad.pages.dev/doctor/)
 
-The public site introduces the clinic in Santosh Nagar, Hyderabad, and links to its Google Maps photos and reviews. Patients sign in to book, reschedule, or cancel an appointment. The doctor dashboard provides the clinic schedule, patient profiles, notifications, and live availability controls.
+The public site introduces the clinic in Santosh Nagar, Hyderabad, and links to its Google Maps photos and reviews. Patients sign in to book appointments, request a new time, cancel upcoming visits, and view records released by their doctor. The doctor dashboard includes the clinic schedule, clinical charts, billing, reporting and inventory.
 
-The schedule defaults to Monday–Saturday, 4:30–9:30 p.m. IST, with 30-minute slots up to 30 days ahead. Same-day booking is available for future slots. The live availability status indicates whether the doctor is available right now.
+The initial schedule is Monday–Saturday, 4:30–9:30 p.m. IST, with 30-minute slots up to 30 days ahead. The doctor can change weekday hours, breaks, durations and closure dates. Same-day booking is available for future slots. The live availability status indicates whether the doctor is available right now.
+
+See the [clinic upgrade guide](README-clinic-upgrade.md) for the implementation audit, database upgrade sequence, clinical workflows, regression tests and backup instructions.
 
 ## Run locally
 
@@ -23,12 +25,12 @@ Run `npm run build` with the public Supabase settings configured. Upload the con
 5. Have the doctor sign in once, then copy their user UUID from Supabase Authentication → Users. Run the following in the SQL editor and have them reopen Doctor sign-in.
 
 ```sql
-insert into public.clinic_admins (user_id)
-values ('REPLACE-WITH-DOCTOR-USER-UUID')
+insert into public.clinic_admins (user_id, is_primary)
+values ('REPLACE-WITH-DOCTOR-USER-UUID', true)
 on conflict do nothing;
 ```
 
-The site only shows a private dashboard to registered doctor accounts. Patients see only their own appointments. The public website shows clinic information and directions. Signed-in users can view clinic hours, live availability, and unbooked times in the portal. A unique database index prevents double booking and releases cancelled slots. Before launch, verify with separate doctor and patient accounts.
+The site gives clinic management access to the registered doctor. Patients can see their own bookings and records explicitly released to their verified account. Signed-in users can view clinic hours, live availability and unbooked times. A database range constraint prevents overlapping reservations, and cancellations and rejections release slots. Before launch, verify access with one doctor and at least two patient accounts.
 
 ## Password sign-in
 

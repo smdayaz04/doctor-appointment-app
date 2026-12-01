@@ -2,6 +2,33 @@ import { supabase } from './clinicClient'
 
 export const pushKey = import.meta.env.VITE_CLINIC_VAPID_PUBLIC
 
+export function clinicAlertsEnabled(userId) {
+  try {
+    return globalThis.Notification?.permission === 'granted' &&
+      localStorage.getItem(`clinic-alerts:${userId}`) === 'enabled'
+  } catch {
+    return false
+  }
+}
+
+export async function enableClinicAlerts(userId) {
+  if (pushKey && supportsClinicPush()) await saveClinicPush(false)
+  else if (!globalThis.Notification || await Notification.requestPermission() !== 'granted') {
+    throw new Error('Alerts could not be enabled. Check this browser’s notification settings.')
+  }
+  localStorage.setItem(`clinic-alerts:${userId}`, 'enabled')
+}
+
+export async function showClinicAlert(doctor) {
+  const options = {
+    body: 'Open the clinic portal to check your updates.',
+    tag: 'clinic-booking', icon: '/clinic-192.png', data: { path: doctor ? '/doctor' : '/portal' },
+  }
+  const registration = await navigator.serviceWorker?.getRegistration()
+  if (registration?.active) await registration.showNotification('New clinic update', options)
+  else if (globalThis.Notification?.permission === 'granted') new Notification('New clinic update', options)
+}
+
 export function supportsClinicPush() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 }

@@ -1,6 +1,10 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import dentalCare from './assets/dental-care.jpg'
+import molar from './assets/porcelain-molar.jpg'
 import { clinic, doctor, googleListing, googleMapEmbed, maps } from './clinicDetails'
+import { supabase } from './clinicClient'
+import ClinicHoursList from './ClinicHoursList'
+import PortalDrawer from './PortalDrawer'
 
 
 const services = [
@@ -10,25 +14,54 @@ const services = [
 ]
 
 const faqs = [
-  ['How do I book an appointment?', 'Select Book an appointment and log in. Choose an available date and time, enter the patient’s name and reason for the visit, then confirm.'],
+  ['How do I book an appointment?', 'Select Book an appointment and log in. Choose an available date and time, enter the patient’s name and reason for the visit, then request the appointment. Check My appointments for confirmation.'],
   ['Can I book for today?', 'Yes. If a slot is still available today, you can reserve it after signing in.'],
-  ['Can I cancel or reschedule online?', 'Yes. Use the same login method and open My appointments. You can change or cancel an upcoming booking there.'],
+  ['Can I cancel or reschedule online?', 'Yes. Use the same login method and open My appointments. You can cancel an upcoming booking or request a new time for the doctor to approve.'],
   ['Where can I check the doctor’s availability?', 'Sign in on the appointment booking page to see the doctor’s current status, clinic hours, and available appointment times.'],
   ['How do I find the clinic?', 'Use Get directions to open the clinic listing in Google Maps. The clinic is in Salala Nagar, Santosh Nagar, Hyderabad.'],
 ]
 
+function VisitHours() {
+  const [hours, setHours] = useState(null)
+  useEffect(() => {
+    if (!supabase) return
+    let active = true
+    supabase.rpc('clinic_public_hours').then(({ data }) => {
+      if (active && data) setHours(data)
+    })
+    return () => { active = false }
+  }, [])
+  if (!hours) return <p>See the latest hours on the clinic’s Google Maps listing.</p>
+  if (hours.length === 0) return <p>Contact the clinic for opening hours.</p>
+  return <details className="visit-actions">
+    <summary>Opening hours (IST)</summary>
+    <ClinicHoursList hours={hours} />
+  </details>
+}
+
 export function SiteHeader({ portal = false }) {
+  function links(close) {
+    return <>
+      {!portal && <><a href="#care" onClick={close}>Dental care</a><a href="#about" onClick={close}>About the clinic</a>
+        <a href="#doctor" onClick={close}>Our doctor</a><a href="#faq" onClick={close}>FAQs</a></>}
+      <a href={portal ? maps : '#visit'} onClick={close}>Directions</a>
+      {!portal && <Link to="/portal" onClick={close}>Patient sign-in</Link>}
+      {portal && <Link to="/" onClick={close}>Clinic website</Link>}
+    </>
+  }
   return (
     <header className="site-header"><div className="wrap site-nav">
       <Link className="brand" to="/">
         <img className="brand-mark" src="/clinic-192.png" width="40" height="40" alt="" />
         <span>{clinic}</span>
       </Link>
-      <nav aria-label="Main navigation">
-        {!portal && <><a href="#care">Dental care</a><a href="#about">About the clinic</a><a href="#doctor">Our doctor</a><a href="#faq">FAQs</a></>}
-        <a href={portal ? maps : '#visit'}>Directions</a>
-        {portal ? <Link className="nav-action" to="/">Clinic website</Link> : <Link className="nav-action" to="/portal">Book an appointment <span aria-hidden="true">↗</span></Link>}
-      </nav>
+      <nav className="site-desktop-links" aria-label="Main navigation">{links()}</nav>
+      <div className="site-header-actions">
+        {!portal && <Link className="button nav-action" to="/portal">Book appointment</Link>}
+        <PortalDrawer className="site-mobile-trigger" label="Open website navigation" title="Website navigation" marker="Menu">
+          {(close) => <nav className="drawer-nav" aria-label="Main navigation">{links(close)}</nav>}
+        </PortalDrawer>
+      </div>
     </div></header>
   )
 }
@@ -48,6 +81,8 @@ export function SiteFooter() {
         <Link to="/#doctor">Our doctor</Link>
         <Link to="/portal">Book an appointment</Link>
         <Link to="/doctor">Doctor sign-in</Link>
+        <Link to="/privacy">Patient privacy notice</Link>
+        <Link to="/terms">Online booking terms</Link>
       </nav>
       <section>
         <h2>Website creator</h2>
@@ -77,29 +112,36 @@ export default function ClinicSite() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main className="clinic-public">
         <section className="public-hero"><div className="wrap public-hero-grid">
           <div className="hero-copy">
             <p className="eyebrow">Dental clinic in Santosh Nagar</p>
-            <h1>Dental care for a healthy smile.</h1>
-            <p>Visit {doctor} in Hyderabad for routine check-ups and dental consultations.</p>
+            <h1>A healthier smile starts with a visit.</h1>
+            <p>Book a dental check-up or talk through your treatment options with {doctor} in Hyderabad.</p>
             <div className="actions">
               <Link className="button primary" to="/portal">Book an appointment <span aria-hidden="true">↗</span></Link>
               <a className="button secondary" href="#visit">Get directions</a>
             </div>
           </div>
           <figure className="hero-photo">
-            <img src={dentalCare} alt="A male dental professional with a patient in a dental exam room" fetchPriority="high" />
-            <figcaption>Illustrative image</figcaption>
+            <img src={molar} alt="Illustration of a porcelain molar suspended inside a glass cube" fetchPriority="high" />
           </figure>
         </div></section>
 
-        <section className="wrap content-section" id="care">
-          <p className="eyebrow">Dental care</p>
-          <h2>How we can help</h2>
+        <section className="wrap content-section services-section" id="care">
+          <div className="services-heading"><div><p className="eyebrow">Dental services</p><h2>How we can help</h2></div>
+            <Link to="/portal">Book a dental consultation <span aria-hidden="true">↗</span></Link></div>
           <div className="services-grid">{services.map(([title, description]) => (
             <article className="service-card" key={title}><h3>{title}</h3><p>{description}</p></article>
           ))}</div>
+        </section>
+
+        <section className="clinic-visit-guide" aria-labelledby="visit-guide-title">
+          <div className="wrap clinic-visit-guide-inner">
+            <div><h2 id="visit-guide-title">Plan your visit with confidence</h2>
+              <p>Choose an available time, tell us what brings you in, and check your portal for confirmation from the clinic.</p></div>
+            <Link className="button primary" to="/portal">Book an appointment <span aria-hidden="true">↗</span></Link>
+          </div>
         </section>
 
         <section className="wrap content-section clinic-overview" id="about">
@@ -108,7 +150,7 @@ export default function ClinicSite() {
             <p>{clinic} is in Salala Nagar, Santosh Nagar, Hyderabad. You can book a routine check-up or a dental consultation with {doctor}.</p>
             <div className="clinic-rating">
               <strong>5.0 <span aria-hidden="true">★</span><span className="rating-scale"> / 5</span></strong>
-              <div><strong>190 Google reviews</strong><p>Checked 30 November 2026</p></div>
+              <div><strong>190 Google reviews</strong><p>Snapshot from 30 November 2026</p></div>
             </div>
             <a className="button secondary" href={googleListing} target="_blank" rel="noreferrer">View clinic photos and reviews <span aria-hidden="true">↗</span></a>
           </div>
@@ -133,6 +175,7 @@ export default function ClinicSite() {
         <section className="wrap visit-section" id="visit"><div className="visit-card">
           <div><p className="eyebrow">Visit the clinic</p><h2>Find us in Santosh Nagar</h2>
             <address>Sri Nagar Colony, Salala Nagar, Santosh Nagar<br />Hyderabad, Telangana 500059</address>
+            <VisitHours />
           </div>
           <a className="button secondary" href={maps} target="_blank" rel="noreferrer">Open Google Maps <span aria-hidden="true">↗</span></a>
         </div></section>
